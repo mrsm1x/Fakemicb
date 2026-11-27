@@ -55,7 +55,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-evenly;
-      padding: 16px 20px 28px;
+      padding: 16px 20px 32px;
     }
 
     .auth-top {
@@ -93,7 +93,7 @@
       height: 11px;
       border-radius: 50%;
       background: #e1e8f0;
-      transition: background 0.15s ease;
+      transition: background 0.12s ease;
     }
 
     .dot.filled {
@@ -669,29 +669,39 @@
   </div>
 
   <script>
-    const PIN_STORAGE_KEY = 'app_pin_code';
-    const DEFAULT_PIN = '12345';
-    let enteredPin = '';
-    let isLockedByError = false;
-    let currentCurrency = 'mdl';
-    let touchHandled = false;
+    var PIN_STORAGE_KEY = 'app_pin_code';
+    var DEFAULT_PIN = '12345';
+    var enteredPin = '';
+    var isLockedByError = false;
+    var currentCurrency = 'mdl';
+    var lastTouchTime = 0;
 
-    function getSavedPin() {
+    function storageGet(key) {
       try {
-        const saved = localStorage.getItem(PIN_STORAGE_KEY);
-        if (!saved || saved.length !== 5) {
-          localStorage.setItem(PIN_STORAGE_KEY, DEFAULT_PIN);
-          return DEFAULT_PIN;
-        }
-        return saved;
-      } catch (e) {
-        return DEFAULT_PIN;
-      }
+        if (window.localStorage) return window.localStorage.getItem(key);
+      } catch (e) {}
+      return null;
     }
 
-    function updateDots(errorState = false) {
-      for (let i = 0; i < 5; i++) {
-        const dot = document.getElementById('dot-' + i);
+    function storageSet(key, val) {
+      try {
+        if (window.localStorage) window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function getSavedPin() {
+      var saved = storageGet(PIN_STORAGE_KEY);
+      if (!saved || String(saved).length !== 5) {
+        storageSet(PIN_STORAGE_KEY, DEFAULT_PIN);
+        return DEFAULT_PIN;
+      }
+      return String(saved);
+    }
+
+    function updateDots(errorState) {
+      for (var i = 0; i < 5; i++) {
+        var dot = document.getElementById('dot-' + i);
+        if (!dot) continue;
         dot.className = 'dot';
         if (errorState) {
           dot.classList.add('error');
@@ -702,39 +712,45 @@
     }
 
     function showHomeScreen() {
-      const auth = document.getElementById('authScreen');
-      const home = document.getElementById('homeScreen');
-      auth.style.display = 'none';
-      home.style.display = 'flex';
+      var auth = document.getElementById('authScreen');
+      var home = document.getElementById('homeScreen');
+      if (auth) auth.style.display = 'none';
+      if (home) home.style.display = 'flex';
       loadBalances();
+    }
+
+    function verifyPin() {
+      var targetPin = getSavedPin();
+      if (enteredPin === targetPin) {
+        enteredPin = '';
+        updateDots(false);
+        showHomeScreen();
+      } else {
+        isLockedByError = true;
+        updateDots(true);
+        var sub = document.getElementById('authSub');
+        if (sub) {
+          sub.innerText = 'Cod incorect. Încercați din nou.';
+          sub.style.color = '#e51c23';
+        }
+        setTimeout(function() {
+          enteredPin = '';
+          isLockedByError = false;
+          updateDots(false);
+          if (sub) {
+            sub.innerText = 'Introduceți codul de securitate pentru a confirma.';
+            sub.style.color = '#9ea3ab';
+          }
+        }, 450);
+      }
     }
 
     function pressDigit(digit) {
       if (isLockedByError || enteredPin.length >= 5) return;
-      enteredPin += digit;
+      enteredPin += String(digit);
       updateDots(false);
-
       if (enteredPin.length === 5) {
-        const targetPin = getSavedPin();
-        if (enteredPin === targetPin) {
-          enteredPin = '';
-          updateDots(false);
-          showHomeScreen();
-        } else {
-          isLockedByError = true;
-          updateDots(true);
-          const sub = document.getElementById('authSub');
-          sub.innerText = 'Cod incorect. Încercați din nou.';
-          sub.style.color = '#e51c23';
-
-          setTimeout(() => {
-            enteredPin = '';
-            isLockedByError = false;
-            updateDots(false);
-            sub.innerText = 'Introduceți codul de securitate pentru a confirma.';
-            sub.style.color = '#9ea3ab';
-          }, 500);
-        }
+        verifyPin();
       }
     }
 
@@ -745,49 +761,36 @@
     }
 
     function bindKeypadEvents() {
-      document.querySelectorAll('.key-btn[data-digit]').forEach((btn) => {
-        const digit = btn.getAttribute('data-digit');
+      var buttons = document.querySelectorAll('.key-btn[data-digit]');
+      for (var i = 0; i < buttons.length; i++) {
+        (function(btn) {
+          var digit = btn.getAttribute('data-digit');
 
-        btn.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          touchHandled = true;
-          btn.classList.add('pressed');
-          pressDigit(digit);
-        }, { passive: false });
+          btn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            lastTouchTime = Date.now();
+            btn.classList.add('pressed');
+            pressDigit(digit);
+          }, { passive: false });
 
-        btn.addEventListener('touchend', () => {
-          btn.classList.remove('pressed');
-          setTimeout(() => { touchHandled = false; }, 250);
-        });
+          btn.addEventListener('touchend', function() {
+            btn.classList.remove('pressed');
+          });
 
-        btn.addEventListener('touchcancel', () => {
-          btn.classList.remove('pressed');
-        });
+          btn.addEventListener('touchcancel', function() {
+            btn.classList.remove('pressed');
+          });
 
-        btn.addEventListener('click', () => {
-          if (touchHandled) return;
-          pressDigit(digit);
-        });
-      });
+          btn.addEventListener('click', function() {
+            if (Date.now() - lastTouchTime < 400) return;
+            pressDigit(digit);
+          });
+        })(buttons[i]);
+      }
 
-      const delBtn = document.getElementById('delBtn');
+      var delBtn = document.getElementById('delBtn');
       if (delBtn) {
-        delBtn.addEventListener('touchstart', (e) => {
+        delBtn.addEventListener('touchstart', function(e) {
           e.preventDefault();
-          touchHandled = true;
-          delBtn.classList.add('pressed');
-          pressDelete();
-        }, { passive: false });
-
-        delBtn.addEventListener('touchend', () => {
-          delBtn.classList.remove('pressed');
-          setTimeout(() => { touchHandled = false; }, 250);
-        });
-
-        delBtn.addEventListener('touchcancel', () => {
-          delBtn.classList.remove('pressed');
-        });
-
-        delBtn.addEventListener('click', () => {
-          if (touchHandled) return;
-          pressDelete(
+          lastTouchTime = Date.now();
+          delBtn.classLis
