@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0c3866">
   <title>Acasă</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon/icon-192.png">
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
       font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -23,6 +24,7 @@
       color: #1a1a1a;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     /* Экран PIN-кода */
@@ -53,7 +55,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-evenly;
-      padding: 14px 20px 18px;
+      padding: 16px 20px 28px;
     }
 
     .auth-top {
@@ -76,7 +78,7 @@
       text-align: center;
       line-height: 1.35;
       max-width: 260px;
-      margin-bottom: 18px;
+      margin-bottom: 22px;
     }
 
     .dots {
@@ -104,15 +106,15 @@
 
     .keypad {
       display: grid;
-      grid-template-columns: repeat(3, 72px);
-      gap: 14px 24px;
+      grid-template-columns: repeat(3, 74px);
+      gap: 16px 26px;
       justify-content: center;
       align-items: center;
     }
 
     .key-btn {
-      width: 72px;
-      height: 72px;
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
       border: none;
       background: #edf3fa;
@@ -125,19 +127,20 @@
       cursor: pointer;
     }
 
+    .key-btn.pressed,
     .key-btn:active {
       background: #d6e4f5;
       transform: scale(0.96);
     }
 
     .key-empty {
-      width: 72px;
-      height: 72px;
+      width: 74px;
+      height: 74px;
     }
 
     .key-del {
-      width: 72px;
-      height: 72px;
+      width: 74px;
+      height: 74px;
       border: none;
       background: transparent;
       display: flex;
@@ -146,14 +149,9 @@
       cursor: pointer;
     }
 
+    .key-del.pressed,
     .key-del:active {
       opacity: 0.7;
-    }
-
-    .auth-hint {
-      font-size: 12px;
-      color: #b0b6bf;
-      text-align: center;
     }
 
     /* Главный экран (скрыт до ввода кода) */
@@ -541,26 +539,24 @@
       </div>
 
       <div class="keypad">
-        <button class="key-btn" type="button" onclick="pressDigit('1')">1</button>
-        <button class="key-btn" type="button" onclick="pressDigit('2')">2</button>
-        <button class="key-btn" type="button" onclick="pressDigit('3')">3</button>
-        <button class="key-btn" type="button" onclick="pressDigit('4')">4</button>
-        <button class="key-btn" type="button" onclick="pressDigit('5')">5</button>
-        <button class="key-btn" type="button" onclick="pressDigit('6')">6</button>
-        <button class="key-btn" type="button" onclick="pressDigit('7')">7</button>
-        <button class="key-btn" type="button" onclick="pressDigit('8')">8</button>
-        <button class="key-btn" type="button" onclick="pressDigit('9')">9</button>
+        <button class="key-btn" type="button" data-digit="1">1</button>
+        <button class="key-btn" type="button" data-digit="2">2</button>
+        <button class="key-btn" type="button" data-digit="3">3</button>
+        <button class="key-btn" type="button" data-digit="4">4</button>
+        <button class="key-btn" type="button" data-digit="5">5</button>
+        <button class="key-btn" type="button" data-digit="6">6</button>
+        <button class="key-btn" type="button" data-digit="7">7</button>
+        <button class="key-btn" type="button" data-digit="8">8</button>
+        <button class="key-btn" type="button" data-digit="9">9</button>
         <div class="key-empty"></div>
-        <button class="key-btn" type="button" onclick="pressDigit('0')">0</button>
-        <button class="key-del" type="button" onclick="pressDelete()" aria-label="Delete">
+        <button class="key-btn" type="button" data-digit="0">0</button>
+        <button class="key-del" type="button" id="delBtn" aria-label="Delete">
           <svg width="28" height="20" viewBox="0 0 28 20" fill="none">
             <path d="M9.5 1.5H25C26.1 1.5 27 2.4 27 3.5V16.5C27 17.6 26.1 18.5 25 18.5H9.5L1.5 10L9.5 1.5Z" fill="#181b20"/>
             <path d="M13.5 7L19.5 13M19.5 7L13.5 13" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
         </button>
       </div>
-
-      <div class="auth-hint" id="authHint">PIN: 12345</div>
     </div>
   </div>
 
@@ -678,6 +674,7 @@
     let enteredPin = '';
     let isLockedByError = false;
     let currentCurrency = 'mdl';
+    let touchHandled = false;
 
     function getSavedPin() {
       try {
@@ -747,35 +744,50 @@
       updateDots(false);
     }
 
-    function lockApp() {
-      enteredPin = '';
-      updateDots(false);
-      document.getElementById('homeScreen').style.display = 'none';
-      document.getElementById('authScreen').style.display = 'flex';
-    }
+    function bindKeypadEvents() {
+      document.querySelectorAll('.key-btn[data-digit]').forEach((btn) => {
+        const digit = btn.getAttribute('data-digit');
 
-    function formatMoney(num, curr) {
-      const fixed = Number(num).toFixed(2);
-      const parts = fixed.split('.');
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-      return parts[0] + ',' + parts[1] + ' ' + curr.toUpperCase();
-    }
+        btn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          touchHandled = true;
+          btn.classList.add('pressed');
+          pressDigit(digit);
+        }, { passive: false });
 
-    function loadBalances() {
-      try {
-        const mdl = localStorage.getItem('bal_mdl');
-        const eur = localStorage.getItem('bal_eur');
-        if (mdl !== null) document.getElementById('bal-mdl').innerText = formatMoney(mdl, 'MDL');
-        if (eur !== null) document.getElementById('bal-eur').innerText = formatMoney(eur, 'EUR');
-      } catch (e) {}
-    }
+        btn.addEventListener('touchend', () => {
+          btn.classList.remove('pressed');
+          setTimeout(() => { touchHandled = false; }, 250);
+        });
 
-    function openModal(curr) {
-      currentCurrency = curr;
-      document.getElementById('modalTitle').innerText = 'Изменить баланс (' + curr.toUpperCase() + ')';
-      let saved = null;
-      try { saved = localStorage.getItem('bal_' + curr); } catch (e) {}
-      const defaultVal = curr === 'mdl' ? '8,00' : '0,00';
-      document.getElementById('amountInput').value = saved !== null ? saved.replace('.', ',') : defaultVal;
-      document.getElementById('modalBg').style.display = 'flex';
-    
+        btn.addEventListener('touchcancel', () => {
+          btn.classList.remove('pressed');
+        });
+
+        btn.addEventListener('click', () => {
+          if (touchHandled) return;
+          pressDigit(digit);
+        });
+      });
+
+      const delBtn = document.getElementById('delBtn');
+      if (delBtn) {
+        delBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          touchHandled = true;
+          delBtn.classList.add('pressed');
+          pressDelete();
+        }, { passive: false });
+
+        delBtn.addEventListener('touchend', () => {
+          delBtn.classList.remove('pressed');
+          setTimeout(() => { touchHandled = false; }, 250);
+        });
+
+        delBtn.addEventListener('touchcancel', () => {
+          delBtn.classList.remove('pressed');
+        });
+
+        delBtn.addEventListener('click', () => {
+          if (touchHandled) return;
+          pressDelete(
