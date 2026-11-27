@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0c3866">
+  <title>Acasă</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #f4f5f7;
+      color: #1a1a1a;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Экран PIN-кода */
+    #authScreen {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .auth-header {
+      background: #0c3866;
+      color: #ffffff;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+
+    .auth-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 14px 20px 18px;
+    }
+
+    .auth-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .auth-title {
+      font-size: 22px;
+      font-weight: 400;
+      color: #24588a;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .auth-sub {
+      font-size: 14px;
+      color: #9ea3ab;
+      text-align: center;
+      line-height: 1.35;
+      max-width: 260px;
+      margin-bottom: 18px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 14px;
+      height: 16px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #e1e8f0;
+      transition: background 0.15s ease;
+    }
+
+    .dot.filled {
+      background: #24588a;
+    }
+
+    .dot.error {
+      background: #e51c23;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      gap: 14px 24px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .key-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      background: #edf3fa;
+      color: #1c2836;
+      font-size: 26px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .key-btn:active {
+      background: #d6e4f5;
+      transform: scale(0.96);
+    }
+
+    .key-empty {
+      width: 72px;
+      height: 72px;
+    }
+
+    .key-del {
+      width: 72px;
+      height: 72px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .key-del:active {
+      opacity: 0.7;
+    }
+
+    .auth-hint {
+      font-size: 12px;
+      color: #b0b6bf;
+      text-align: center;
+    }
+
+    /* Главный экран (скрыт до ввода кода) */
+    #homeScreen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: #f4f5f7;
+    }
+
+    .header {
+      background: #0c3866;
+      color: #ffffff;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      flex-shrink: 0;
+    }
+
+    .burger {
+      width: 24px;
+      height: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .burger span {
+      display: block;
+      height: 2px;
+      background: #ffffff;
+      border-radius: 2px;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 0.2px;
+    }
+
+    .mail-wrap {
+      position: relative;
+      width: 32px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge {
+      position: absolute;
+      top: -4px;
+      right: -6px;
+      background: #e51c23;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 19px;
+      height: 19px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 400;
+      color: #111111;
+      margin-bottom: 12px;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .iban {
+      font-size: 13px;
+      color: #9ea3ab;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .balance {
+      font-size: 22px;
+      font-weight: 500;
+      color: #24588a;
+      display: inline-block;
+      padding: 2px 4px;
+      margin-left: -4px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .balance:active {
+      background: #e8f0f8;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e6e8ec;
+      margin: 12px 0;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mini-card {
+      width: 46px;
+      height: 30px;
+      background: linear-gradient(135deg, #c99e48, #b0822d);
+      border-radius: 4px;
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .mini-num {
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 600;
+    }
+
+    .mc-circles {
+      display: flex;
+      align-items: center;
+      align-self: flex-end;
+    }
+
+    .mc-red {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #eb001b;
+    }
+
+    .mc-yellow {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f79e1b;
+      margin-left: -4px;
+      opacity: 0.9;
+    }
+
+    .card-masked-top {
+      font-size: 16px;
+      color: #24588a;
+      margin-bottom: 2px;
+    }
+
+    .card-masked-sub {
+      font-size: 13px;
+      color: #9ea3ab;
+    }
+
+    .open-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 16px;
+    }
+
+    .plus-box {
+      width: 44px;
+      height: 44px;
+      background: #1e62a8;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 300;
+      flex-shrink: 0;
+    }
+
+    .open-title {
+      font-size: 16px;
+      color: #24588a;
+      margin-bottom: 2px;
+    }
+
+    .open-sub {
+      font-size: 13px;
+      color: #9ea3ab;
+    }
+
+    .banner {
+      background: linear-gradient(110deg, #8c5811 0%, #c88719 55%, #e3a32b 100%);
+      border-radius: 14px;
+      padding: 18px;
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+      margin-top: 4px;
+      box-shadow: 0 3px 10px rgba(180, 120, 20, 0.2);
+    }
+
+    .banner-title {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1.25;
+      margin-bottom: 6px;
+      max-width: 65%;
+    }
+
+    .banner-sub {
+      font-size: 13px;
+      opacity: 0.9;
+      margin-bottom: 16px;
+    }
+
+    .banner-btn {
+      background: #ffffff;
+      color: #1a1a1a;
+      border: none;
+      border-radius: 20px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .safe-graphic {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      width: 95px;
+      height: 95px;
+    }
+
+    .bottom-nav {
+      background: #08294d;
+      height: 60px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: #8fa8c4;
+      font-size: 12px;
+      width: 33%;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: #ffffff;
+    }
+
+    .p2p-text {
+      font-weight: 700;
+      font-size: 14px;
+      color: #4da3ff;
+      height: 22px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Модалка изменения суммы */
+    #modalBg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 {
+      font-size: 17px;
+      color: #0c3866;
+      margin-bottom: 12px;
+    }
+
+    .modal input {
+      width: 100%;
+      font-size: 22px;
+      padding: 10px 12px;
+      border: 2px solid #24588a;
+      border-radius: 10px;
+      outline: none;
+      color: #111111;
+      margin-bottom: 12px;
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      background: #eef3f8;
+      border: none;
+      color: #24588a;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-cancel {
+      background: #f0f0f0;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      color: #444444;
+      font-size: 14px;
+    }
+
+    .btn-save {
+      background: #0c3866;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ЭКРАН 1: ВВОД КОДА -->
+  <div id="authScreen">
+    <div class="auth-header">Codul de Autentificare</div>
+    <div class="auth-body">
+      <div class="auth-top">
+        <div class="auth-title" id="authTitle">Introdu codul din 5 cifre</div>
+        <div class="auth-sub" id="authSub">Introduceți codul de securitate pentru a confirma.</div>
+        <div class="dots" id="dotsRow">
+          <div class="dot" id="dot-0"></div>
+          <div class="dot" id="dot-1"></div>
+          <div class="dot" id="dot-2"></div>
+          <div class="dot" id="dot-3"></div>
+          <div class="dot" id="dot-4"></div>
+        </div>
+      </div>
+
+      <div class="keypad">
+        <button class="key-btn" type="button" onclick="pressDigit('1')">1</button>
+        <button class="key-btn" type="button" onclick="pressDigit('2')">2</button>
+        <button class="key-btn" type="button" onclick="pressDigit('3')">3</button>
+        <button class="key-btn" type="button" onclick="pressDigit('4')">4</button>
+        <button class="key-btn" type="button" onclick="pressDigit('5')">5</button>
+        <button class="key-btn" type="button" onclick="pressDigit('6')">6</button>
+        <button class="key-btn" type="button" onclick="pressDigit('7')">7</button>
+        <button class="key-btn" type="button" onclick="pressDigit('8')">8</button>
+        <button class="key-btn" type="button" onclick="pressDigit('9')">9</button>
+        <div class="key-empty"></div>
+        <button class="key-btn" type="button" onclick="pressDigit('0')">0</button>
+        <button class="key-del" type="button" onclick="pressDelete()" aria-label="Delete">
+          <svg width="28" height="20" viewBox="0 0 28 20" fill="none">
+            <path d="M9.5 1.5H25C26.1 1.5 27 2.4 27 3.5V16.5C27 17.6 26.1 18.5 25 18.5H9.5L1.5 10L9.5 1.5Z" fill="#181b20"/>
+            <path d="M13.5 7L19.5 13M19.5 7L13.5 13" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="auth-hint" id="authHint">PIN: 12345</div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: БАЛАНС -->
+  <div id="homeScreen">
+    <div class="header">
+      <div class="burger" onclick="lockApp()" title="Заблокировать"><span></span><span></span><span></span></div>
+      <div class="header-title">Acasă</div>
+      <div class="mail-wrap">
+        <svg width="26" height="20" viewBox="0 0 26 20" fill="none">
+          <rect x="1" y="1" width="24" height="18" rx="2" stroke="#28b899" stroke-width="2"/>
+          <path d="M2 2L13 11L24 2" stroke="#28b899" stroke-width="2"/>
+        </svg>
+        <div class="badge">18</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="section-title">Conturi de card</div>
+
+      <div class="card">
+        <div class="iban">2259000000280800</div>
+        <div class="balance" id="bal-mdl" onclick="openModal('mdl')">8,00 MDL</div>
+        <div class="divider"></div>
+        <div class="card-row">
+          <div class="mini-card">
+            <div class="mini-num">5249</div>
+            <div class="mc-circles"><div class="mc-red"></div><div class="mc-yellow"></div></div>
+          </div>
+          <div>
+            <div class="card-masked-top">518894******5249</div>
+            <div class="card-masked-sub">5188 94** **** 5249</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="iban">2259000000890286</div>
+        <div class="balance" id="bal-eur" onclick="openModal('eur')">0,00 EUR</div>
+        <div class="divider"></div>
+        <div class="card-row">
+          <div class="mini-card">
+            <div class="mini-num">1360</div>
+            <div class="mc-circles"><div class="mc-red"></div><div class="mc-yellow"></div></div>
+          </div>
+          <div>
+            <div class="card-masked-top">518894******1360</div>
+            <div class="card-masked-sub">5188 94** **** 1360</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card open-card">
+        <div class="plus-box">+</div>
+        <div>
+          <div class="open-title">Deschide card</div>
+          <div class="open-sub">Digital card în 1 minut</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 18px;">Depozite</div>
+
+      <div class="banner">
+        <div class="banner-title">Depozit de la<br>1 000 MDL</div>
+        <div class="banner-sub">Venit garantat</div>
+        <button class="banner-btn" type="button">Deschide depozit</button>
+        <svg class="safe-graphic" viewBox="0 0 100 100">
+          <rect x="20" y="15" width="65" height="70" rx="10" fill="#184785"/>
+          <rect x="15" y="20" width="60" height="65" rx="8" fill="#235ba3"/>
+          <circle cx="45" cy="52" r="14" fill="#13386b" stroke="#6aa1e8" stroke-width="2"/>
+          <circle cx="45" cy="52" r="5" fill="#d9e6f7"/>
+          <circle cx="22" cy="76" r="9" fill="#f5b82e"/>
+          <circle cx="78" cy="65" r="7" fill="#f5b82e"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#4da3ff"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+        <span>Acasă</span>
+      </div>
+      <div class="nav-item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#4da3ff"><path d="M21 7H3V5h18v2zm0 4H3v8h18v-8zm-4 5h-3v-2h3v2z"/></svg>
+        <span>Plăți</span>
+      </div>
+      <div class="nav-item">
+        <div class="p2p-text">P2P</div>
+        <span>by Phone</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ИЗМЕНЕНИЯ СУММЫ -->
+  <div id="modalBg" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3 id="modalTitle">Изменить баланс (MDL)</h3>
+      <input type="text" id="amountInput" inputmode="decimal" placeholder="0,00">
+      <div class="presets">
+        <button class="preset-btn" type="button" onclick="setPreset(0)">0,00</button>
+        <button class="preset-btn" type="button" onclick="setPreset(500)">500,00</button>
+        <button class="preset-btn" type="button" onclick="setPreset(2500)">2 500,00</button>
+        <button class="preset-btn" type="button" onclick="setPreset(15400.50)">15 400,50</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" type="button" onclick="hideModal()">Отмена</button>
+        <button class="btn-save" type="button" onclick="saveAmount()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = 'app_pin_code';
+    const DEFAULT_PIN = '12345';
+    let enteredPin = '';
+    let isLockedByError = false;
+    let currentCurrency = 'mdl';
+
+    function getSavedPin() {
+      try {
+        const saved = localStorage.getItem(PIN_STORAGE_KEY);
+        if (!saved || saved.length !== 5) {
+          localStorage.setItem(PIN_STORAGE_KEY, DEFAULT_PIN);
+          return DEFAULT_PIN;
+        }
+        return saved;
+      } catch (e) {
+        return DEFAULT_PIN;
+      }
+    }
+
+    function updateDots(errorState = false) {
+      for (let i = 0; i < 5; i++) {
+        const dot = document.getElementById('dot-' + i);
+        dot.className = 'dot';
+        if (errorState) {
+          dot.classList.add('error');
+        } else if (i < enteredPin.length) {
+          dot.classList.add('filled');
+        }
+      }
+    }
+
+    function showHomeScreen() {
+      const auth = document.getElementById('authScreen');
+      const home = document.getElementById('homeScreen');
+      auth.style.display = 'none';
+      home.style.display = 'flex';
+      loadBalances();
+    }
+
+    function pressDigit(digit) {
+      if (isLockedByError || enteredPin.length >= 5) return;
+      enteredPin += digit;
+      updateDots(false);
+
+      if (enteredPin.length === 5) {
+        const targetPin = getSavedPin();
+        if (enteredPin === targetPin) {
+          enteredPin = '';
+          updateDots(false);
+          showHomeScreen();
+        } else {
+          isLockedByError = true;
+          updateDots(true);
+          const sub = document.getElementById('authSub');
+          sub.innerText = 'Cod incorect. Încercați din nou.';
+          sub.style.color = '#e51c23';
+
+          setTimeout(() => {
+            enteredPin = '';
+            isLockedByError = false;
+            updateDots(false);
+            sub.innerText = 'Introduceți codul de securitate pentru a confirma.';
+            sub.style.color = '#9ea3ab';
+          }, 500);
+        }
+      }
+    }
+
+    function pressDelete() {
+      if (isLockedByError || enteredPin.length === 0) return;
+      enteredPin = enteredPin.slice(0, -1);
+      updateDots(false);
+    }
+
+    function lockApp() {
+      enteredPin = '';
+      updateDots(false);
+      document.getElementById('homeScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+    }
+
+    function formatMoney(num, curr) {
+      const fixed = Number(num).toFixed(2);
+      const parts = fixed.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return parts[0] + ',' + parts[1] + ' ' + curr.toUpperCase();
+    }
+
+    function loadBalances() {
+      try {
+        const mdl = localStorage.getItem('bal_mdl');
+        const eur = localStorage.getItem('bal_eur');
+        if (mdl !== null) document.getElementById('bal-mdl').innerText = formatMoney(mdl, 'MDL');
+        if (eur !== null) document.getElementById('bal-eur').innerText = formatMoney(eur, 'EUR');
+      } catch (e) {}
+    }
+
+    function openModal(curr) {
+      currentCurrency = curr;
+      document.getElementById('modalTitle').innerText = 'Изменить баланс (' + curr.toUpperCase() + ')';
+      let saved = null;
+      try { saved = localStorage.getItem('bal_' + curr); } catch (e) {}
+      const defaultVal = curr === 'mdl' ? '8,00' : '0,00';
+      document.getElementById('amountInput').value = saved !== null ? saved.replace('.', ',') : defaultVal;
+      document.getElementById('modalBg').style.display = 'flex';
+    
